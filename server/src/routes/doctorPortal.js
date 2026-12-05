@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { validProfileImage } from '../security.js';
 import { prisma, audit } from '../db.js';
 import { auth, role } from '../middleware/auth.js';
 import { ensureUpcomingSlots } from '../services/availability.js';
@@ -29,6 +30,7 @@ r.patch('/me', async (req, res) => {
   const phone = p.data.phone === undefined ? undefined : p.data.phone.replace(/[\s()-]/g, '');
   if (phone !== undefined && phone && !/^\+?[1-9]\d{7,14}$/.test(phone)) return res.status(400).json({ error: 'Enter a valid phone number with country code, e.g. +919876543210' });
   const { phone: _phone, ...doctorData } = p.data;
+  if (doctorData.profileImage !== undefined && doctorData.profileImage !== req.doctor.profileImage && !validProfileImage(doctorData.profileImage)) return res.status(400).json({ error: 'Choose a valid JPEG, PNG or WebP profile photo' });
   await prisma.$transaction(async (tx) => {
     await tx.doctor.update({ where: { id: req.doctor.id }, data: doctorData });
     if (phone !== undefined) await tx.user.update({ where: { id: req.user.id }, data: { phone: phone || null } });
