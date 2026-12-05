@@ -77,7 +77,7 @@ r.get('/:id', async (req, res) => {
     take: 1000,
     select: { id: true, startsAt: true },
   });
-  res.json({ ...card(d), slots });
+  res.json({ ...card(d), nextAvailableAt: slots[0]?.startsAt ?? null, slots });
 });
 
 export default r;
