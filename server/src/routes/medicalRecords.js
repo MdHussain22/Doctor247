@@ -1,10 +1,14 @@
-import { Router } from 'express';
+import { Router, json } from 'express';
+import rateLimit from 'express-rate-limit';
+import { validBase64, isExpectedFileType } from '../security.js';
 import { z } from 'zod';
 import { prisma, audit, getAppointmentFor } from '../db.js';
 import { auth } from '../middleware/auth.js';
 
 const r = Router();
 r.use(auth);
+r.use(rateLimit({ windowMs: 60_000, limit: 40, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many medical record requests. Please try again shortly.' } }));
+r.use(json({ limit: '6mb' }));
 
 const MAX_FILE_BYTES = 4 * 1024 * 1024;
 const MAX_FILE_CHARS = Math.ceil(MAX_FILE_BYTES / 3) * 4 + 100;
@@ -34,14 +38,6 @@ function recordShape(record) {
   };
 }
 
-function isExpectedFileType(buffer, mimeType) {
-  if (mimeType === 'application/pdf') return buffer.subarray(0, 5).toString('ascii') === '%PDF-';
-  if (mimeType === 'image/jpeg') return buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
-  if (mimeType === 'image/png') return buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
-  if (mimeType === 'image/webp') return buffer.length >= 12 && buffer.subarray(0, 4).toString('ascii') === 'RIFF' && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
-  return false;
-}
-
 r.get('/:appointmentId/records', async (req, res) => {
   const appointment = await getAppointmentFor(req.user, req.params.appointmentId);
   if (!appointment) return res.status(404).json({ error: 'Appointment not found' });
@@ -50,6 +46,7 @@ r.get('/:appointmentId/records', async (req, res) => {
     orderBy: { createdAt: 'desc' },
     select: { id: true, type: true, title: true, mimeType: true, fileName: true, details: true, createdAt: true },
   });
+  await audit(req.user.id, 'MEDICAL_RECORDS_VIEWED', 'Appointment', appointment.id);
   res.json(records.map(recordShape));
 });
 
@@ -61,6 +58,7 @@ r.get('/:appointmentId/records/:recordId/download', async (req, res) => {
     select: { fileName: true, mimeType: true, fileData: true },
   });
   if (!record) return res.status(404).json({ error: 'Report not found' });
+  await audit(req.user.id, 'MEDICAL_REPORT_DOWNLOADED', 'MedicalRecord', req.params.recordId, { appointmentId: appointment.id });
   res.json(record);
 });
 
@@ -77,7 +75,7 @@ r.post('/:appointmentId/reports', async (req, res) => {
   const prefix = `data:${mimeType};base64,`;
   if (!fileData.startsWith(prefix)) return res.status(400).json({ error: 'File type does not match the selected format' });
   const encoded = fileData.slice(prefix.length);
-  if (!encoded || encoded.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(encoded)) {
+  if (!validBase64(encoded)) {
     return res.status(400).json({ error: 'Invalid file encoding' });
   }
   const buffer = Buffer.from(encoded, 'base64');
