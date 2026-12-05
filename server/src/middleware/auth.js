@@ -4,19 +4,20 @@ import { prisma } from '../db.js';
 
 export const COOKIE = 'mc_token';
 
+export const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: cfg.prod, path: '/' };
+
 export const setCookie = (res, u) =>
-  res.cookie(COOKIE, jwt.sign({ sub: u.id, role: u.role }, cfg.jwt, { expiresIn: '7d' }), {
-    httpOnly: true,
-    sameSite: 'lax',
-    secure: cfg.prod,
+  res.cookie(COOKIE, jwt.sign({ sub: u.id, role: u.role }, cfg.jwt, { expiresIn: '7d', algorithm: 'HS256' }), {
+    ...cookieOptions,
     maxAge: 7 * 24 * 3600 * 1000,
   });
 
 export async function userFromToken(token) {
   if (!token) return null;
   try {
-    const p = jwt.verify(token, cfg.jwt);
-    const u = await prisma.user.findUnique({ where: { id: p.sub } });
+    const p = jwt.verify(token, cfg.jwt, { algorithms: ['HS256'] });
+    if (typeof p !== 'object' || typeof p.sub !== 'string' || !Number.isFinite(p.exp)) return null;
+    const u = await prisma.user.findUnique({ where: { id: p.sub }, select: { id: true, name: true, email: true, phone: true, role: true, active: true } });
     return u && u.active ? u : null;
   } catch {
     return null;
