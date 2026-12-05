@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { prisma, audit, getAppointmentFor } from '../db.js';
 import { auth, role } from '../middleware/auth.js';
 import { cfg } from '../config.js';
@@ -6,6 +7,7 @@ import { createOrder, refund } from '../services/payments.js';
 
 const r = Router();
 r.use(auth);
+const bookingLimiter = rateLimit({ windowMs: 60_000, limit: 10, standardHeaders: true, legacyHeaders: false, keyGenerator: req => req.user.id, message: { error: 'Too many booking attempts. Please try again shortly.' } });
 
 const include = { doctor: { include: { user: { select: { name: true, phone: true } } } }, payment: true };
 const shape = (a) => ({
@@ -33,11 +35,11 @@ r.get('/', role('PATIENT'), async (req, res) => {
 });
 
 // Step 1 of booking: hold the slot (atomically) and create the payment order.
-r.post('/', role('PATIENT'), async (req, res) => {
+r.post('/', role('PATIENT'), bookingLimiter, async (req, res) => {
   const slotId = String(req.body.slotId || '');
   const now = new Date();
-  const slot = await prisma.slot.findUnique({ where: { id: slotId }, include: { doctor: true } });
-  if (!slot || slot.doctor.status !== 'APPROVED' || slot.startsAt <= now)
+  const slot = await prisma.slot.findUnique({ where: { id: slotId }, include: { doctor: { include: { user: { select: { active: true } } } } } });
+  if (!slot || slot.doctor.status !== 'APPROVED' || !slot.doctor.user.active || slot.startsAt <= now)
     return res.status(404).json({ error: 'That slot is not available' });
 
   // One conditional UPDATE = double-booking protection. Only one request can win it.

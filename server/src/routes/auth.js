@@ -3,17 +3,19 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { prisma, audit } from '../db.js';
-import { auth, setCookie, COOKIE } from '../middleware/auth.js';
+import { auth, setCookie, COOKIE, cookieOptions } from '../middleware/auth.js';
 
 const r = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
+const dummyHash = bcrypt.hashSync('not-a-real-account-password', 11);
+const loginInput = z.object({ email: z.string().trim().toLowerCase().max(254).email(), password: z.string().min(1).max(100) });
 const pub = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
 
 const schema = z.object({
   name: z.string().trim().min(2).max(80),
-  email: z.string().trim().toLowerCase().email(),
+  email: z.string().trim().toLowerCase().max(254).email(),
   phone: z.string().trim().max(24).optional(),
-  password: z.string().min(8).max(100),
+  password: z.string().min(8).max(72).refine(value => Buffer.byteLength(value, 'utf8') <= 72, 'Password must be at most 72 UTF-8 bytes'),
   role: z.enum(['PATIENT', 'DOCTOR']).default('PATIENT'),
   doctor: z
     .object({
@@ -56,16 +58,19 @@ r.post('/register', limiter, async (req, res) => {
 });
 
 r.post('/login', limiter, async (req, res) => {
-  const email = String(req.body.email || '').trim().toLowerCase();
+  const parsed = loginInput.safeParse(req.body);
+  if (!parsed.success) return res.status(401).json({ error: 'Wrong email or password' });
+  const { email, password } = parsed.data;
   const u = await prisma.user.findUnique({ where: { email } });
-  if (!u || !u.active || !(await bcrypt.compare(String(req.body.password || ''), u.passwordHash)))
+  const matches = await bcrypt.compare(password, u?.passwordHash || dummyHash);
+  if (!u || !u.active || !matches)
     return res.status(401).json({ error: 'Wrong email or password' });
   setCookie(res, u);
   res.json(pub(u));
 });
 
 r.post('/logout', (req, res) => {
-  res.clearCookie(COOKIE);
+  res.clearCookie(COOKIE, cookieOptions);
   res.json({ ok: true });
 });
 
