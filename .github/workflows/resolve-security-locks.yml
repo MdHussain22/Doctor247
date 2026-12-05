@@ -1,0 +1,38 @@
+name: Resolve compatible dependency security updates
+on:
+  push:
+    branches: [security/compatible-dependency-updates]
+    paths: [.github/workflows/resolve-security-locks.yml]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Resolve compatible fixes without force
+        run: |
+          for project in server client; do
+            (cd "$project" && npm audit fix --package-lock-only --ignore-scripts --no-fund) || true
+          done
+      - name: Emit only changed package manifests and lockfiles for review
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          import {execFileSync} from 'node:child_process';
+          for (const file of ['server/package.json','server/package-lock.json','client/package.json','client/package-lock.json']) {
+            const old = execFileSync('git', ['show', 'HEAD:' + file], {encoding:'utf8'});
+            const value = fs.readFileSync(file,'utf8');
+            if (old === value) continue;
+            const obj = JSON.parse(value);
+            if (Object.values(obj.packages || {}).some(p => p.resolved && !p.resolved.startsWith('https://registry.npmjs.org/'))) throw Error('Unexpected package registry');
+            const compact = JSON.stringify(obj);
+            for (let i=0; i<compact.length; i+=1000) console.log('LOCKCHUNK ' + file + ' ' + i + ' ' + compact.slice(i,i+1000));
+            console.log('LOCKEND ' + file + ' ' + compact.length);
+          }
+          NODE
