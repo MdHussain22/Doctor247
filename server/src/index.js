@@ -4,6 +4,8 @@ import http from 'http';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
+import rateLimit from 'express-rate-limit';
+import { browserRequestAllowed } from './security.js';
 import path from 'path';
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -40,9 +42,20 @@ app.use(cors({ origin: cfg.origin, credentials: true }));
 // The webhook needs the raw body for signature checks, so it is registered BEFORE express.json().
 app.post('/api/payments/webhook', express.raw({ type: 'application/json', limit: '200kb' }), webhook);
 
-app.use('/api/medical-records', express.json({ limit: '6mb' }));
-app.use(express.json({ limit: '100kb' }));
+// Do not cache authenticated responses or permit cross-origin browser mutations.
+app.use('/api', (req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && !browserRequestAllowed(req.headers, cfg)) {
+    return res.status(403).json({ error: 'Untrusted request origin' });
+  }
+  next();
+});
+app.use('/api', rateLimit({ windowMs: 60_000, limit: 240, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many requests. Please try again shortly.' } }));
 app.use(cookieParser());
+// Authenticate medical record requests before accepting large upload bodies.
+app.use('/api/medical-records', medicalRecords);
+app.use('/api/doctor/me', express.json({ limit: '1100kb' }));
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => res.json({
   ok: true,
@@ -55,7 +68,6 @@ app.use('/api/doctors', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/payments', paymentRoutes);
 app.use('/api/doctor', doctorPortal);
-app.use('/api/medical-records', medicalRecords);
 app.use('/api/admin', adminRoutes);
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 
@@ -67,9 +79,11 @@ if (fs.existsSync(dist)) {
 }
 
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large' });
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON request' });
   if (err.code === 'P2002') return res.status(409).json({ error: 'That record already exists' });
   if (err.code === 'P2025') return res.status(404).json({ error: 'Not found' });
-  console.error(err);
+  console.error('API request failed:', err.code || err.name || 'Error');
   res.status(500).json({ error: 'Something went wrong' });
 });
 
