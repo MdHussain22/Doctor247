@@ -30,7 +30,7 @@ jobs:
       - name: Install server dependencies
         run: npm ci --prefix server
       - name: Check server syntax
-        run: find server/src -name '*.js' -exec node --check {} \;
+        run: find server/src -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Security regression tests
         run: node --test server/test/security.test.js
       - name: Validate Prisma schema
