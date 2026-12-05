@@ -222,3 +222,99 @@ button:hover:not(:disabled){border-color:color-mix(in srgb,var(--ac) 55%,var(--b
 @media(max-width:680px){.top{padding:10px 14px}.lg{font-size:21px}nav{gap:3px}nav a,nav button{padding:8px 10px;font-size:12px}main{padding:16px}.hero.premium-hero{grid-template-columns:1fr;gap:16px;padding:28px 0 25px}.hero h1{font-size:clamp(37px,10vw,51px)}.hero .hero-description{font-size:15px;margin:15px 0 18px}.hero-art{min-height:265px;margin:0 4px}.hero-art-main{width:min(75%,290px);min-height:220px}.floating-care-card{right:0;bottom:10px}.premium-section{margin:30px 0 36px}.section-heading h2,.doctor-search>h2,.how-it-works h2{font-size:25px}.specialty-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.specialty-card.premium-specialty{min-height:145px;padding:14px}.premium-specialty.selected{padding:13.5px}.specialty-description{font-size:11px}.premium-filters{grid-template-columns:1fr 1fr}.search-input-wrap{grid-column:1/-1}.premium-doctor-grid{grid-template-columns:1fr 1fr;gap:10px}.c.premium-doctor-card{padding:14px}.doctor-card-footer{align-items:flex-start;flex-direction:column}.doctor-link{width:100%;justify-content:center}.doctor-count{font-size:10px}.how-it-works{padding:22px 18px;margin-top:34px}.how-steps{grid-template-columns:1fr;gap:16px;margin-top:20px}.how-steps article{display:grid;grid-template-columns:36px 1fr;column-gap:12px}.how-steps article>span{grid-row:span 2;margin:0}.how-steps h3{align-self:end}.how-steps p{grid-column:2}.em.premium-em{align-items:flex-start;margin-bottom:30px}}
 @media(max-width:390px){nav a,nav button{padding:7px 8px;font-size:11px}.lg{font-size:19px}.premium-doctor-grid{grid-template-columns:1fr}.c.premium-doctor-card{padding:17px}.doctor-card-footer{flex-direction:row;align-items:center}.doctor-link{width:auto}.hero-search{gap:5px}.hero-search button{padding:10px;font-size:12px}.hero-search>span{font-size:23px}.hero-trust{gap:9px;font-size:10px}.specialty-card.premium-specialty{min-height:138px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+
+
+/* Patient experience v2 — light first, accessible, responsive, and scoped layouts. */
+:root:not([data-theme="dark"]){--bg:#f5f7f5;--card:#fff;--tx:#18352f;--mu:#526761;--ac:#08796e;--on:#fff;--ac2:#e4f4ed;--bd:#dce7e2;--wn:#8a5600;--wbg:#fdf0d5;--bad:#a83d32;--xbg:#fbe4e1;--em:#fff2eb;color-scheme:light}
+:root[data-theme="dark"] .p,:root[data-theme="dark"] nav a.active,:root[data-theme="dark"] nav a.p{color:var(--on)}
+#root{min-height:100dvh;display:flex;flex-direction:column}
+#root>main{flex:1;width:100%}
+.patient-main h1,.patient-main h2,.patient-main h3,.auth-card h1{font-family:"DM Sans",system-ui,sans-serif;letter-spacing:-.035em}
+.brand{display:flex;align-items:center;gap:10px;line-height:1.05;color:var(--tx)}
+.brand-mark{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:var(--ac);color:var(--on);font-size:30px;font-weight:500}
+.brand-number{color:var(--ac)}
+.brand small{display:block;color:var(--mu);font-size:10px;font-weight:500;letter-spacing:0;margin-top:5px}
+.top{box-shadow:0 3px 20px rgba(20,60,48,.035)}
+.patient-main{max-width:1250px}
+.hero.premium-hero{min-height:0;padding:32px 28px;gap:24px;border:1px solid var(--bd);border-radius:28px;background:linear-gradient(110deg,var(--card),var(--ac2));margin:4px 0 18px;overflow:hidden}
+.hero.premium-hero h1{font-size:clamp(34px,4.3vw,58px);max-width:19ch}
+.hero-art{min-height:0}
+.hero-art::before{display:none}
+.care-illustration{display:block;width:100%;max-height:345px;filter:drop-shadow(0 12px 20px #18483b12)}
+.hero-art .floating-care-card{bottom:2%;right:0}
+.hero-search:focus-within,.search-input-wrap:focus-within{outline:2px solid var(--ac);outline-offset:2px}
+#doctor-search{scroll-margin-top:110px}
+.specialty-card.premium-specialty{min-height:136px}
+.specialty-arrow{opacity:.65;transform:none}
+.premium-doctor-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.c.premium-doctor-card{display:flex;flex-direction:column;min-width:0;padding:13px;border-radius:20px}
+.doctor-card-top{position:relative;display:block;margin-bottom:14px}
+.av.premium-avatar{width:100%;height:145px;border-radius:13px;background:linear-gradient(145deg,#e3efeb,#d4e9df);color:#176e61;font-size:42px}
+.av.premium-avatar img{object-fit:cover;object-position:center 35%}
+.doctor-verified{position:absolute;right:7px;top:7px;background:#fff;color:#17684f;box-shadow:0 2px 9px #18352f12}
+.doctor-card h3,.doctor-card .doctor-specialty,.doctor-card .doctor-qualification,.doctor-card .doctor-meta,.doctor-card .doctor-languages{margin-left:4px;margin-right:4px}
+.doctor-availability{font-size:11px;font-weight:700;color:var(--ac);padding:8px 9px;border-radius:9px;background:var(--ac2);margin:10px 4px 12px;overflow-wrap:anywhere}
+.doctor-card-footer{margin: auto 4px 2px;flex-wrap:wrap;gap:8px}
+.doctor-link{white-space:normal}
+.doctor-card-footer .doctor-link{padding:10px 10px}
+.directory-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:8px 0 17px}
+.directory-controls>button,.appointment-tabs button{border-radius:999px;padding:9px 13px;font-size:12px;font-weight:700}
+.directory-controls label{display:flex;align-items:center;gap:8px;margin:0;font-size:12px}
+.directory-controls label select{margin:0;width:auto;max-width:100%}
+.directory-loading,.state-panel{padding:35px 20px;text-align:center;background:var(--card);border:1px solid var(--bd);border-radius:16px;color:var(--mu)}
+.patient-faq{max-width:900px;margin:48px auto 36px}
+.patient-faq h2{font-size:30px;margin-bottom:18px}
+.patient-faq details{border:1px solid var(--bd);border-radius:13px;background:var(--card);margin:9px 0;padding:15px 18px}
+.patient-faq summary{cursor:pointer;font-weight:700}
+.patient-faq details p{color:var(--mu);margin:10px 0 0}
+.site-footer{background:#143f37;color:#d9ebe5;margin-top:30px}
+.footer-inner{display:grid;grid-template-columns:1.4fr .8fr .8fr 1.1fr;gap:24px;max-width:1250px;margin:auto;padding:35px 24px}
+.footer-inner strong,.footer-brand{display:block;color:white;font-weight:800;margin-bottom:12px}
+.footer-brand{font-size:24px;text-decoration:none}
+.footer-inner a:not(.footer-brand){display:block;color:#d9ebe5;text-decoration:none;margin:8px 0}
+.footer-inner a:hover{text-decoration:underline}
+.footer-inner p{font-size:13px;margin:5px 0;line-height:1.7}
+.footer-bottom{border-top:1px solid #ffffff24;text-align:center;padding:17px 20px;font-size:12px}
+.breadcrumb{display:inline-block;margin:8px 0 14px;text-decoration:none;font-weight:700}
+.profile-layout{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:22px;align-items:start}
+.profile-layout>.c{margin:0;min-width:0;padding:24px;border-radius:20px;box-shadow:0 6px 28px #153c3010}
+.profile-info .doctor-profile-heading{align-items:flex-start;gap:16px}
+.profile-info .doctor-profile-photo{width:94px;height:94px;flex-basis:94px;border-radius:19px}
+.profile-info h2{font-size:26px;overflow-wrap:anywhere}
+.profile-info h2 .b{display:inline-block;vertical-align:middle;letter-spacing:0}
+.profile-facts{display:grid;grid-template-columns:1fr 1fr;gap:12px;border-top:1px solid var(--bd);padding:20px 0;margin-top:18px}
+.profile-facts div{background:var(--bg);border-radius:12px;padding:13px;min-width:0}
+.profile-facts small,.profile-facts strong{display:block;overflow-wrap:anywhere}
+.profile-facts small{font-size:11px;margin-bottom:4px}
+.profile-facts strong{font-size:14px}
+.profile-about p{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--mu)}
+.profile-care-note{padding:14px;border-radius:12px;background:var(--ac2)}
+.booking-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
+.booking-heading h2{font-size:25px;margin:0 0 5px}
+.booking-fee{text-align:right;flex-shrink:0}
+.booking-fee small,.booking-fee strong{display:block}
+.booking-fee strong{font-size:25px;color:var(--ac)}
+.profile-booking .booking-times{margin:12px 0}
+.profile-booking .booking-times .sl{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr))}
+.profile-booking .slot-button{min-width:0;max-width:none;width:100%;padding:12px}
+.profile-booking .slot-time{font-size:15px}
+.profile-booking .slot-action{font-size:10px}
+.patient-page-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:15px 0 25px}
+.patient-page-heading h1{margin:0;font-size:clamp(28px,4vw,42px)}
+.appointment-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:20px}
+.c.patient-appointment{padding:22px;margin-bottom:16px;border-radius:18px}
+.appointment-title{margin-top:0}
+.appointment-title h3{font-size:20px;margin:0}
+.appointment-contact{background:var(--ac2);border-radius:12px;padding:12px 16px;margin:16px 0;overflow-wrap:anywhere}
+.appointment-contact a:not(.p){color:var(--ac)}
+.auth-card{margin:35px auto 50px;max-width:490px;padding:30px;box-shadow:0 16px 48px #153c3010}
+.auth-card h1{font-size:30px;line-height:1.15;margin:0 0 10px}
+.auth-card label{margin:18px 0;font-weight:600}
+.auth-card label input{padding:12px}
+.auth-card>button.p{width:100%;padding:12px;margin:8px 0 16px}
+.auth-card .sl{margin:18px 0}
+.auth-card .sl button{flex:1}
+@media(max-width:1050px){.premium-doctor-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:850px){.premium-doctor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.profile-layout{grid-template-columns:1fr}.footer-inner{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:680px){.brand-mark{width:34px;height:34px;flex-basis:34px;font-size:25px}.brand small{display:none}.brand{gap:7px}.hero.premium-hero{padding:24px 17px;gap:8px;border-radius:22px}.hero.premium-hero h1{font-size:clamp(32px,9vw,46px)}.hero-art{min-height:0;max-width:390px;width:100%;margin:0 auto}.care-illustration{max-height:250px}.floating-care-card{display:none}.hero-search{flex-wrap:wrap}.hero-search input{flex-basis:70%}.hero-search button{width:100%}.premium-doctor-grid{gap:12px}.c.premium-doctor-card{padding:10px}.av.premium-avatar{height:120px;font-size:34px}.doctor-card-footer{flex-direction:column;align-items:stretch}.doctor-card-footer .doctor-link{width:100%;text-align:center;justify-content:center}.doctor-verified{font-size:9px}.profile-layout>.c{padding:17px}.booking-heading{flex-wrap:wrap}.booking-fee{text-align:left}.patient-page-heading{align-items:flex-start;flex-direction:column}.auth-card{padding:22px;margin:20px auto 30px}.footer-inner{gap:20px;padding:28px 18px}.footer-brand{font-size:20px}.directory-controls label{flex:1;justify-content:flex-end}.patient-faq h2{font-size:25px}}
+@media(max-width:390px){.premium-doctor-grid{grid-template-columns:1fr}.av.premium-avatar{height:155px}.doctor-card-footer{flex-direction:row;align-items:center}.doctor-card-footer .doctor-link{width:auto}.directory-controls label{justify-content:flex-start}.profile-facts{grid-template-columns:1fr}.footer-inner{grid-template-columns:1fr}}
