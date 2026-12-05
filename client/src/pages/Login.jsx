@@ -22,11 +22,11 @@ export default function Login() {
   }
 
   return (
-    <form className="c narrow" onSubmit={submit}>
-      <h2>Log in</h2>
-      <label>Email<input type="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
-      <label>Password<input type="password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
-      <button className="p" disabled={busy}>Log in</button>
+    <form className="c narrow auth-card" onSubmit={submit}>
+      <p className="eyebrow">WELCOME BACK</p><h1>Log in to Doctor247</h1><p className="m">Access your appointments and continue your care journey.</p>
+      <label>Email<input type="email" autoComplete="email" required value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} /></label>
+      <label>Password<input type="password" autoComplete="current-password" required value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
+      <button className="p" disabled={busy}>{busy ? 'Logging in…' : 'Log in'}</button>
       <p className="m">New here? <Link className="ln" to="/register">Create an account</Link></p>
     </form>
   );
