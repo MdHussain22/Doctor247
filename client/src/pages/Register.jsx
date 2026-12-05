@@ -24,16 +24,16 @@ export default function Register() {
 
   const onF = set(f, setF), onD = set(d, setD);
   return (
-    <form className="c narrow" onSubmit={submit}>
-      <h2>Create your account</h2>
+    <form className="c narrow auth-card" onSubmit={submit}>
+      <p className="eyebrow">GET STARTED</p><h1>Create your account</h1><p className="m">Join Doctor247 as a patient or a doctor.</p>
       <div className="sl">
         <button type="button" className={role === 'PATIENT' ? 'p' : ''} onClick={() => setRole('PATIENT')}>I am a patient</button>
         <button type="button" className={role === 'DOCTOR' ? 'p' : ''} onClick={() => setRole('DOCTOR')}>I am a doctor</button>
       </div>
       <label>Full name<input required value={f.name} onChange={onF('name')} /></label>
-      <label>Email<input type="email" required value={f.email} onChange={onF('email')} /></label>
+      <label>Email<input type="email" autoComplete="email" required value={f.email} onChange={onF('email')} /></label>
       <label>Phone number {role === 'DOCTOR' ? '(required, include country code)' : '(optional)'}<input type="tel" required={role === 'DOCTOR'} placeholder="+919876543210" value={f.phone} onChange={onF('phone')} /></label>
-      <label>Password (8+ characters)<input type="password" minLength={8} required value={f.password} onChange={onF('password')} /></label>
+      <label>Password (8+ characters)<input type="password" autoComplete="new-password" minLength={8} required value={f.password} onChange={onF('password')} /></label>
       {role === 'DOCTOR' && (
         <>
           <label>Specialty<input required value={d.specialty} onChange={onD('specialty')} placeholder="e.g. Dermatologist" /></label>
@@ -45,7 +45,7 @@ export default function Register() {
           <p className="wn">Your profile stays hidden from patients until an admin verifies your registration number.</p>
         </>
       )}
-      <button className="p" disabled={busy}>Sign up</button>
+      <button className="p" disabled={busy}>{busy ? 'Creating account…' : 'Create account'}</button>
       <p className="m">Already registered? <Link className="ln" to="/login">Log in</Link></p>
     </form>
   );

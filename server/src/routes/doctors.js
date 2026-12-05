@@ -6,6 +6,7 @@ import { ensureUpcomingSlots } from '../services/availability.js';
 const r = Router();
 
 const card = (d) => ({
+  nextAvailableAt: d.slots?.[0]?.startsAt ?? null,
   id: d.id,
   name: d.user.name,
   specialty: d.specialty,
@@ -19,9 +20,11 @@ const card = (d) => ({
 });
 
 r.get('/', async (req, res) => {
-  const q = String(req.query.q || '').trim();
-  const specialty = String(req.query.specialty || '').trim();
-  const maxFee = Number(req.query.maxFee) || 0;
+  const q = String(req.query.q || '').trim().slice(0, 120);
+  const specialty = String(req.query.specialty || '').trim().slice(0, 120);
+  const fee = Number(req.query.maxFee);
+  const maxFee = Number.isFinite(fee) && fee >= 1 ? Math.min(Math.floor(fee), 2147483647) : 0;
+  const now = new Date();
   const list = await prisma.doctor.findMany({
     where: {
       status: 'APPROVED',
@@ -33,19 +36,21 @@ r.get('/', async (req, res) => {
             OR: [
               { user: { name: { contains: q, mode: 'insensitive' } } },
               { specialty: { contains: q, mode: 'insensitive' } },
+              { qualification: { contains: q, mode: 'insensitive' } },
+              { languages: { contains: q, mode: 'insensitive' } },
             ],
           }
         : {}),
     },
-    include: { user: { select: { name: true } } },
-    orderBy: { experienceYears: 'desc' },
+    include: { user: { select: { name: true } }, slots: { where: { startsAt: { gt: now }, OR: [{ status: 'FREE' }, { status: 'HELD', heldUntil: { lt: now } }] }, orderBy: { startsAt: 'asc' }, take: 1, select: { startsAt: true } } },
+    orderBy: [{ experienceYears: 'desc' }, { id: 'asc' }],
   });
   res.json(list.map(card));
 });
 
 r.get('/specialties', async (req, res) => {
   const rows = await prisma.doctor.findMany({
-    where: { status: 'APPROVED' },
+    where: { status: 'APPROVED', user: { active: true } },
     distinct: ['specialty'],
     select: { specialty: true },
     orderBy: { specialty: 'asc' },
@@ -72,7 +77,7 @@ r.get('/:id', async (req, res) => {
     take: 1000,
     select: { id: true, startsAt: true },
   });
-  res.json({ ...card(d), slots });
+  res.json({ ...card(d), nextAvailableAt: slots[0]?.startsAt ?? null, slots });
 });
 
 export default r;
