@@ -16,5 +16,7 @@ export function AuthProvider({ children }) {
   const register = async (body) => setUser(await api('/auth/register', { method: 'POST', body }));
   const logout = async () => { await api('/auth/logout', { method: 'POST' }); setUser(null); };
 
-  return <Ctx.Provider value={{ user, ready, login, register, logout }}>{children}</Ctx.Provider>;
+  const deleteAccount = async (password, confirmation) => { await api('/auth/me', { method: 'DELETE', body: { password, confirmation } }); setUser(null); };
+
+  return <Ctx.Provider value={{ user, ready, login, register, logout, deleteAccount }}>{children}</Ctx.Provider>;
 }
