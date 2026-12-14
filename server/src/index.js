@@ -81,6 +81,7 @@ if (fs.existsSync(dist)) {
 app.use((err, req, res, next) => {
   if (err.type === 'entity.too.large') return res.status(413).json({ error: 'Request is too large' });
   if (err.type === 'entity.parse.failed') return res.status(400).json({ error: 'Invalid JSON request' });
+  if (err.code === 'P2034') return res.status(409).json({ error: 'Another update occurred at the same time. Please try again.' });
   if (err.code === 'P2002') return res.status(409).json({ error: 'That record already exists' });
   if (err.code === 'P2025') return res.status(404).json({ error: 'Not found' });
   console.error('API request failed:', err.code || err.name || 'Error');
@@ -94,7 +95,7 @@ initSocket(server);
 async function refreshRecurringAvailability() {
   try {
     const doctors = await prisma.doctor.findMany({
-      where: { status: 'APPROVED' },
+      where: { status: 'APPROVED', user: { active: true } },
       select: { id: true, weeklySchedule: true, slotDurationMinutes: true },
     });
     for (const doctor of doctors.filter((item) => Array.isArray(item.weeklySchedule) && item.weeklySchedule.length)) {
