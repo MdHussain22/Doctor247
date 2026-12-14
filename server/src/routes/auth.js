@@ -3,7 +3,8 @@ import bcrypt from 'bcryptjs';
 import { z } from 'zod';
 import rateLimit from 'express-rate-limit';
 import { prisma, audit } from '../db.js';
-import { auth, setCookie, COOKIE, cookieOptions } from '../middleware/auth.js';
+import { auth, setCookie, COOKIE, cookieOptions, role } from '../middleware/auth.js';
+import { closeAccount } from '../services/accountClosure.js';
 
 const r = Router();
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: true, legacyHeaders: false });
@@ -77,6 +78,19 @@ r.post('/logout', (req, res) => {
 r.get('/me', auth, async (req, res) => {
   const d = req.user.role === 'DOCTOR' ? await prisma.doctor.findUnique({ where: { userId: req.user.id } }) : null;
   res.json({ ...pub(req.user), doctorStatus: d?.status });
+});
+
+const closeLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, keyGenerator: req => req.user.id, standardHeaders: true, legacyHeaders: false, message: { error: 'Too many attempts. Try again in 15 minutes.' } });
+
+r.delete('/me', auth, role('PATIENT', 'DOCTOR'), closeLimiter, async (req, res) => {
+  const parsed = z.object({ password: z.string().min(1).max(100), confirmation: z.literal('DELETE') }).safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: 'Enter your current password and type DELETE to confirm.' });
+  const u = await prisma.user.findUnique({ where: { id: req.user.id }, select: { passwordHash: true, active: true } });
+  if (!u?.active || !(await bcrypt.compare(parsed.data.password, u.passwordHash))) return res.status(401).json({ error: 'Incorrect password' });
+  const result = await closeAccount(prisma, req.user, u.passwordHash);
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  res.clearCookie(COOKIE, cookieOptions);
+  res.json({ ok: true });
 });
 
 export default r;
