@@ -37,22 +37,26 @@ r.get('/', role('PATIENT'), async (req, res) => {
 // Step 1 of booking: hold the slot (atomically) and create the payment order.
 r.post('/', role('PATIENT'), bookingLimiter, async (req, res) => {
   const slotId = String(req.body.slotId || '');
-  const now = new Date();
-  const slot = await prisma.slot.findUnique({ where: { id: slotId }, include: { doctor: { include: { user: { select: { active: true } } } } } });
-  if (!slot || slot.doctor.status !== 'APPROVED' || !slot.doctor.user.active || slot.startsAt <= now)
-    return res.status(404).json({ error: 'That slot is not available' });
-
-  // One conditional UPDATE = double-booking protection. Only one request can win it.
-  const held = await prisma.slot.updateMany({
-    where: { id: slotId, OR: [{ status: 'FREE' }, { status: 'HELD', heldUntil: { lt: now } }] },
-    data: { status: 'HELD', heldUntil: new Date(now.getTime() + cfg.hold * 60000) },
-  });
-  if (held.count !== 1) return res.status(409).json({ error: 'That slot was just taken. Please pick another.' });
-
-  await prisma.appointment.updateMany({ where: { slotId, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
-  const appointment = await prisma.appointment.create({
-    data: { patientId: req.user.id, doctorId: slot.doctorId, slotId, startsAt: slot.startsAt, fee: slot.doctor.fee },
-  });
+  const result = await prisma.$transaction(async tx => {
+    const now = new Date();
+    const patient = await tx.user.findUnique({ where: { id: req.user.id }, select: { active: true, role: true } });
+    if (!patient?.active || patient.role !== 'PATIENT') return { error: 'Please log in again', status: 401 };
+    const slot = await tx.slot.findUnique({ where: { id: slotId }, include: { doctor: { include: { user: { select: { active: true } } } } } });
+    if (!slot || slot.doctor.status !== 'APPROVED' || !slot.doctor.user.active || slot.startsAt <= now)
+      return { error: 'That slot is not available', status: 404 };
+    const held = await tx.slot.updateMany({
+      where: { id: slotId, OR: [{ status: 'FREE' }, { status: 'HELD', heldUntil: { lt: now } }] },
+      data: { status: 'HELD', heldUntil: new Date(now.getTime() + cfg.hold * 60000) },
+    });
+    if (held.count !== 1) return { error: 'That slot was just taken. Please pick another.', status: 409 };
+    await tx.appointment.updateMany({ where: { slotId, status: 'PENDING_PAYMENT' }, data: { status: 'CANCELLED' } });
+    const appointment = await tx.appointment.create({
+      data: { patientId: req.user.id, doctorId: slot.doctorId, slotId, startsAt: slot.startsAt, fee: slot.doctor.fee },
+    });
+    return { appointment };
+  }, { isolationLevel: 'Serializable' });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  const { appointment } = result;
   const order = await createOrder(appointment);
   await audit(req.user.id, 'BOOKING_STARTED', 'Appointment', appointment.id);
   res.status(201).json({ appointment: { id: appointment.id, fee: appointment.fee, startsAt: appointment.startsAt }, order });
