@@ -22,6 +22,7 @@ export default function MyAppointments() {
   return (
     <>
       <div className="patient-page-heading"><div><p className="eyebrow">YOUR CARE</p><h1>My appointments</h1><p className="m">Manage consultations, reports and prescriptions in one place.</p></div><Link className="p doctor-link" to="/">Find a doctor →</Link></div>
+      <p><Link to="/account">Manage my account</Link></p>
       <div className="appointment-tabs" role="group" aria-label="Filter appointments">{[['ALL','All appointments'],['ACTIVE','Active'],['HISTORY','Past and cancelled']].map(([key,label]) => <button key={key} type="button" aria-pressed={view===key} className={view===key?'p':''} onClick={()=>setView(key)}>{label}</button>)}</div>
       {error && <div role="alert" className="wn">{error} <button onClick={load}>Retry</button></div>}
       {!list && !error && <div className="c state-panel" role="status">Loading appointments…</div>}
