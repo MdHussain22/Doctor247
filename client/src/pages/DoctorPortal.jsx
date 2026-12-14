@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api, inr, when } from '../api';
 import { Badge, toast } from '../ui.jsx';
 import Chat from './Chat.jsx';
@@ -55,6 +56,7 @@ export default function DoctorPortal() {
   return (
     <>
       <h2>Doctor portal</h2>
+      <p><Link to="/account">Manage my account</Link></p>
       {me.status === 'PENDING' && <p className="wn">Under review. Your profile is hidden from patients until an admin verifies your registration number ({me.registrationNo}).</p>}
       {me.status === 'REJECTED' && <p className="wn">Verification was not approved: {me.rejectionReason}. Contact support to resubmit.</p>}
       {me.status === 'APPROVED' && <p className="m">Your profile is live and patients can book your open slots.</p>}
