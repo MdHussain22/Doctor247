@@ -7,8 +7,8 @@ r.use(auth, role('ADMIN'));
 
 r.get('/summary', async (req, res) => {
   const [verified, pending, bookings, paid, refunded, pct] = await Promise.all([
-    prisma.doctor.count({ where: { status: 'APPROVED' } }),
-    prisma.doctor.count({ where: { status: 'PENDING' } }),
+    prisma.doctor.count({ where: { status: 'APPROVED', user: { active: true } } }),
+    prisma.doctor.count({ where: { status: 'PENDING', user: { active: true } } }),
     prisma.appointment.count(),
     prisma.payment.aggregate({ where: { status: 'PAID' }, _sum: { amount: true } }),
     prisma.payment.aggregate({ where: { status: 'REFUNDED' }, _sum: { amount: true } }),
@@ -31,7 +31,7 @@ r.get('/summary', async (req, res) => {
 r.get('/doctors', async (req, res) => {
   const status = ['PENDING', 'APPROVED', 'REJECTED'].includes(req.query.status) ? req.query.status : 'PENDING';
   const list = await prisma.doctor.findMany({
-    where: { status },
+    where: { status, user: { active: true } },
     include: { user: { select: { name: true, email: true } } },
     orderBy: { createdAt: 'asc' },
   });
@@ -39,15 +39,17 @@ r.get('/doctors', async (req, res) => {
 });
 
 r.post('/doctors/:id/approve', async (req, res) => {
-  const d = await prisma.doctor.update({ where: { id: req.params.id }, data: { status: 'APPROVED', verifiedAt: new Date(), verifiedById: req.user.id, rejectionReason: null } });
-  await audit(req.user.id, 'DOCTOR_APPROVED', 'Doctor', d.id);
+  const d = await prisma.doctor.updateMany({ where: { id: req.params.id, user: { active: true } }, data: { status: 'APPROVED', verifiedAt: new Date(), verifiedById: req.user.id, rejectionReason: null } });
+  if (!d.count) return res.status(404).json({ error: 'Active doctor not found' });
+  await audit(req.user.id, 'DOCTOR_APPROVED', 'Doctor', req.params.id);
   res.json({ ok: true });
 });
 
 r.post('/doctors/:id/reject', async (req, res) => {
   const reason = String(req.body.reason || '').trim().slice(0, 300) || 'Credentials could not be verified';
-  const d = await prisma.doctor.update({ where: { id: req.params.id }, data: { status: 'REJECTED', rejectionReason: reason, verifiedById: req.user.id } });
-  await audit(req.user.id, 'DOCTOR_REJECTED', 'Doctor', d.id, { reason });
+  const d = await prisma.doctor.updateMany({ where: { id: req.params.id, user: { active: true } }, data: { status: 'REJECTED', rejectionReason: reason, verifiedById: req.user.id } });
+  if (!d.count) return res.status(404).json({ error: 'Active doctor not found' });
+  await audit(req.user.id, 'DOCTOR_REJECTED', 'Doctor', req.params.id, { reason });
   res.json({ ok: true });
 });
 

@@ -9,6 +9,7 @@ import Login from './pages/Login.jsx';
 import Register from './pages/Register.jsx';
 import DoctorPortal from './pages/DoctorPortal.jsx';
 import Admin from './pages/Admin.jsx';
+import AccountSettings from './pages/AccountSettings.jsx';
 
 function Header() {
   const { user, logout } = useAuth();
@@ -27,6 +28,7 @@ function Header() {
         {user?.role === 'PATIENT' && <NavLink to="/appointments">My appointments</NavLink>}
         {user?.role === 'DOCTOR' && <NavLink to="/doctor">Doctor portal</NavLink>}
         {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
+        {['PATIENT', 'DOCTOR'].includes(user?.role) && <NavLink to="/account">My account</NavLink>}
         {user ? (
           <button onClick={async () => { try { await logout(); nav('/'); } catch (e) { toast(e.message); } }}>Log out ({user.name.split(' ')[0]})</button>
         ) : (
@@ -55,6 +57,7 @@ export default function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/appointments" element={<Guard roles={['PATIENT']}><MyAppointments /></Guard>} />
           <Route path="/doctor" element={<Guard roles={['DOCTOR']}><DoctorPortal /></Guard>} />
+          <Route path="/account" element={<Guard roles={['PATIENT', 'DOCTOR']}><AccountSettings /></Guard>} />
           <Route path="/admin" element={<Guard roles={['ADMIN']}><Admin /></Guard>} />
           <Route path="*" element={<p className="m">Page not found.</p>} />
         </Routes>

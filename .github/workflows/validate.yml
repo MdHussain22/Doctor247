@@ -13,6 +13,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: doctor247_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/doctor247_ci
       JWT_SECRET: ci-only-secret-do-not-use-in-production
@@ -37,6 +51,10 @@ jobs:
         run: cd server && npx prisma validate
       - name: Generate Prisma Client
         run: npm --prefix server run postinstall
+      - name: Prepare isolated test database
+        run: cd server && npx prisma db push --skip-generate
+      - name: Account deletion integration test
+        run: node --test server/test/accountClosure.test.js
       - name: Install client dependencies
         run: npm ci --prefix client
       - name: Build frontend
